@@ -1,7 +1,7 @@
 import { useState, useMemo } from 'react';
 import type { SwingTip, ShotCategory } from '../types';
 import { CATEGORY_LABELS, CATEGORY_ICONS } from '../types';
-import { Sparkles, Send, Loader2, TrendingUp, Target, Lightbulb, Key } from 'lucide-react';
+import { Sparkles, Send, Loader2, TrendingUp, Target, Lightbulb } from 'lucide-react';
 
 interface InsightsViewProps {
   tips: SwingTip[];
@@ -15,10 +15,11 @@ interface Insight {
 }
 
 export function InsightsView({ tips }: InsightsViewProps) {
-  const [apiKey, setApiKey] = useState(() => localStorage.getItem('openai-api-key') || '');
   const [isLoading, setIsLoading] = useState(false);
   const [llmInsight, setLlmInsight] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const apiKey = import.meta.env.VITE_OPENAI_API_KEY;
 
   const activeTips = useMemo(() => tips.filter(t => !t.isArchived), [tips]);
   const usefulTips = useMemo(() =>
@@ -80,30 +81,32 @@ export function InsightsView({ tips }: InsightsViewProps) {
     return insights;
   }, [activeTips, usefulTips]);
 
-  const saveApiKey = (key: string) => {
-    setApiKey(key);
-    localStorage.setItem('openai-api-key', key);
-  };
-
   const generateLLMInsight = async () => {
     if (!apiKey) {
-      setError('Please enter your OpenAI API key');
+      setError('API key not configured');
       return;
     }
 
-    if (usefulTips.length === 0) {
-      setError('Mark some tips as helpful first to get personalized insights!');
+    if (activeTips.length === 0) {
+      setError('Add some tips first to get personalized insights!');
       return;
     }
 
     setIsLoading(true);
     setError(null);
 
-    const tipsContext = usefulTips.slice(0, 15).map(t =>
+    // Use useful tips if available, otherwise fall back to all active tips sorted by priority
+    const tipsToAnalyze = usefulTips.length > 0
+      ? usefulTips
+      : [...activeTips].sort((a, b) => b.priority - a.priority);
+
+    const tipsContext = tipsToAnalyze.slice(0, 15).map(t =>
       `- [${CATEGORY_LABELS[t.category]}] "${t.text}" (helpful ${t.usefulnessRating} times, priority: ${t.priority}/5)`
     ).join('\n');
 
-    const prompt = `You are a golf coach analyzing a player's swing tips. Based on their most helpful tips, provide personalized insights.
+    const hasUsefulData = usefulTips.length > 0;
+    const prompt = hasUsefulData
+      ? `You are a golf coach analyzing a player's swing tips. Based on their most helpful tips, provide personalized insights.
 
 Here are the tips that have been most helpful to this golfer:
 ${tipsContext}
@@ -111,6 +114,17 @@ ${tipsContext}
 Please provide:
 1. A brief analysis of patterns you notice (what seems to work for them)
 2. One specific suggestion based on their successful tips
+3. A focus thought they could use before their next round
+
+Keep the response concise and encouraging. Format with clear sections.`
+      : `You are a golf coach analyzing a player's swing tips. Based on their tips, provide personalized insights.
+
+Here are the golfer's current tips (sorted by priority):
+${tipsContext}
+
+Please provide:
+1. A brief analysis of what areas they're focusing on
+2. One specific suggestion to help them improve
 3. A focus thought they could use before their next round
 
 Keep the response concise and encouraging. Format with clear sections.`;
@@ -193,22 +207,9 @@ Keep the response concise and encouraging. Format with clear sections.`;
           Get personalized coaching insights based on your most effective tips.
         </p>
 
-        <div className="api-key-section">
-          <label>
-            <Key size={14} /> OpenAI API Key
-          </label>
-          <input
-            type="password"
-            value={apiKey}
-            onChange={(e) => saveApiKey(e.target.value)}
-            placeholder="sk-..."
-          />
-          <small>Your key is stored locally and never sent anywhere except OpenAI.</small>
-        </div>
-
         <button
           onClick={generateLLMInsight}
-          disabled={isLoading || !apiKey}
+          disabled={isLoading}
           className="generate-btn"
         >
           {isLoading ? (

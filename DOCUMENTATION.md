@@ -24,9 +24,11 @@ golf-swing-tips/
 │   ├── types/
 │   │   └── index.ts         # TypeScript type definitions
 │   ├── utils/
+│   │   ├── logger.ts        # Debug logging utility
 │   │   └── storage.ts       # localStorage persistence
 │   ├── App.tsx              # Main app component + routing
 │   └── App.css              # All styles
+├── .env                     # Environment variables (gitignored)
 ├── index.html               # Entry point with PWA meta tags
 └── vite.config.ts           # Vite + PWA plugin config
 ```
@@ -143,10 +145,11 @@ Analytics and AI coaching:
 - Suggestions: categories needing tips
 - Focus areas: high-priority tips summary
 
-**AI Insights** (requires OpenAI API key):
-- Sends top 15 most useful tips to GPT-4o-mini
-- Returns personalized coaching advice
-- API key stored in localStorage (never sent elsewhere)
+**AI Insights** (requires OpenAI API key in `.env`):
+- Uses API key from `VITE_OPENAI_API_KEY` environment variable
+- Analyzes top 15 tips (prioritizes tips marked as helpful, falls back to all tips by priority)
+- Sends to GPT-4o-mini for personalized coaching advice
+- Returns pattern analysis, suggestions, and focus thoughts
 
 ---
 
@@ -209,10 +212,65 @@ Key CSS variables:
 |------|---------|
 | `types/index.ts` | Type definitions + category mappings |
 | `utils/storage.ts` | localStorage read/write helpers |
+| `utils/logger.ts` | Debug logging utility |
 | `hooks/useTips.ts` | All tip CRUD operations |
 | `App.tsx` | View routing + state initialization |
 | `App.css` | Complete stylesheet |
 | `vite.config.ts` | Build + PWA configuration |
+
+---
+
+## Environment Configuration
+
+Create a `.env` file in the project root (gitignored by default):
+
+```bash
+VITE_OPENAI_API_KEY=sk-your-api-key-here
+```
+
+The `VITE_` prefix is required for Vite to expose the variable to client-side code.
+
+---
+
+## Logging
+
+The app includes a debug logging utility (`utils/logger.ts`) for troubleshooting:
+
+**Log Levels**: `debug`, `info`, `warn`, `error`
+
+**Features**:
+- Timestamps on all entries
+- Persists logs to localStorage (max 500 entries)
+- Auto-enabled in development mode
+- Context-based filtering
+
+**Usage in code**:
+```typescript
+import { logger } from './utils/logger';
+
+logger.debug('Component', 'Debug message', { optional: 'data' });
+logger.info('Component', 'Info message');
+logger.warn('Component', 'Warning message');
+logger.error('Component', 'Error message', error);
+```
+
+**Browser console commands**:
+```javascript
+// View all logs
+logger.getLogs()
+
+// Export logs as JSON
+logger.exportLogs()
+
+// Clear logs
+logger.clearLogs()
+
+// Enable/disable logging
+logger.setEnabled(true)
+
+// Set minimum log level
+logger.setMinLevel('info')
+```
 
 ---
 

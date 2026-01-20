@@ -1,15 +1,29 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useTips } from './hooks/useTips';
 import { ManageView } from './components/ManageView';
 import { PracticeView } from './components/PracticeView';
 import { InsightsView } from './components/InsightsView';
 import { ClipboardList, Target, Sparkles } from 'lucide-react';
+import { logger } from './utils/logger';
 import './App.css';
 
 type View = 'manage' | 'practice' | 'insights';
+const CONTEXT = 'App';
 
 function App() {
   const [currentView, setCurrentView] = useState<View>('practice');
+
+  useEffect(() => {
+    logger.info(CONTEXT, 'App initialized', {
+      userAgent: navigator.userAgent,
+      screenSize: `${window.innerWidth}x${window.innerHeight}`,
+    });
+  }, []);
+
+  const handleViewChange = (view: View) => {
+    logger.info(CONTEXT, 'View changed', { from: currentView, to: view });
+    setCurrentView(view);
+  };
   const {
     tips,
     addTip,
@@ -52,21 +66,21 @@ function App() {
       <nav className="app-nav">
         <button
           className={`nav-btn ${currentView === 'practice' ? 'active' : ''}`}
-          onClick={() => setCurrentView('practice')}
+          onClick={() => handleViewChange('practice')}
         >
           <Target size={20} />
           <span>Practice</span>
         </button>
         <button
           className={`nav-btn ${currentView === 'manage' ? 'active' : ''}`}
-          onClick={() => setCurrentView('manage')}
+          onClick={() => handleViewChange('manage')}
         >
           <ClipboardList size={20} />
           <span>Manage</span>
         </button>
         <button
           className={`nav-btn ${currentView === 'insights' ? 'active' : ''}`}
-          onClick={() => setCurrentView('insights')}
+          onClick={() => handleViewChange('insights')}
         >
           <Sparkles size={20} />
           <span>Insights</span>
