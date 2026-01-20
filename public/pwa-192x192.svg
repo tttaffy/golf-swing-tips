@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="192" height="192" viewBox="0 0 192 192">
+  <rect width="192" height="192" rx="32" fill="#1a472a"/>
+  <circle cx="96" cy="80" r="15" fill="#fff"/>
+  <path d="M96 45 L96 65" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+  <text x="96" y="145" text-anchor="middle" font-family="Arial" font-size="36" fill="#fff">TIPS</text>
+</svg>
